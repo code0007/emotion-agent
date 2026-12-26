@@ -1,0 +1,591 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg-base: #0b0f19;
+    --panel-bg: rgba(17, 24, 39, 0.68);
+    --panel-border: rgba(148, 163, 184, 0.15);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent-emerald: #34d399;
+    --accent-indigo: #6366f1;
+    --accent-blue: #60a5fa;
+    --accent-amber: #fbbf24;
+    --accent-red: #f87171;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+}
+
+/* Base Canvas & Ambient Mood Glow */
+body,
+.gradio-container {
+    background:
+        radial-gradient(circle at 18% 20%, rgba(52, 211, 153, 0.09), transparent 40%),
+        radial-gradient(circle at 82% 15%, rgba(99, 102, 241, 0.13), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.06), transparent 45%),
+        var(--bg-base) !important;
+    color: var(--text-primary) !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    min-height: 100vh !important;
+}
+
+#emotion-app,
+#emotion-app .gradio-container {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+#emotion-app .gradio-container {
+    padding: 22px clamp(16px, 3vw, 44px) !important;
+}
+
+/* Hide default Gradio footer */
+footer {
+    display: none !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.45);
+}
+
+/* Top Header Bar */
+.top-header {
+    background: rgba(17, 24, 39, 0.78) !important;
+    border: 1px solid var(--panel-border) !important;
+    border-radius: 16px !important;
+    padding: 10px 18px !important;
+    margin-bottom: 14px !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    align-items: center !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+.top-header > div {
+    min-width: 0 !important;
+}
+
+#persona-picker [role="radiogroup"] {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    background: rgba(30, 41, 59, 0.78) !important;
+    border: 1px solid rgba(148, 163, 184, 0.2) !important;
+    border-radius: 12px !important;
+}
+
+#persona-picker label {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    padding: 7px 9px !important;
+    color: var(--text-secondary) !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+}
+
+#persona-picker label:has(input:checked) {
+    background: rgba(71, 85, 105, 0.72) !important;
+    border-color: rgba(148, 163, 184, 0.24) !important;
+    color: var(--text-primary) !important;
+}
+
+#persona-picker label input {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.status-wrap {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+}
+
+.live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border: 1px solid rgba(52, 211, 153, 0.2);
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.1);
+    color: #6ee7b7;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+}
+
+.brand-title {
+    margin: 0 !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--text-primary) !important;
+}
+
+.brand-sub {
+    margin: 2px 0 0 0 !important;
+    font-size: 0.78rem !important;
+    color: var(--text-secondary) !important;
+}
+
+/* Header Buttons & Dropdown */
+.top-header button {
+    background: rgba(30, 41, 59, 0.85) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    color: var(--text-primary) !important;
+    border-radius: 10px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+}
+.top-header button:hover {
+    background: rgba(51, 65, 85, 0.95) !important;
+    border-color: rgba(129, 140, 248, 0.5) !important;
+}
+
+.top-header select,
+.top-header input {
+    background: rgba(15, 23, 42, 0.85) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-radius: 10px !important;
+}
+
+/* Frosted Glass Panels */
+.glass-panel {
+    background: var(--panel-bg) !important;
+    border: 1px solid var(--panel-border) !important;
+    border-radius: var(--radius-lg) !important;
+    padding: 16px !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.32) !important;
+}
+
+.chat-panel,
+.analytics-panel {
+    min-width: 0 !important;
+}
+
+.chat-panel {
+    min-height: min(720px, calc(100vh - 142px)) !important;
+}
+
+.analytics-panel {
+    gap: 12px !important;
+}
+
+.dashboard-card {
+    background: rgba(30, 41, 59, 0.48) !important;
+    border: 1px solid rgba(148, 163, 184, 0.17) !important;
+    border-radius: 15px !important;
+    padding: 12px !important;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.025) !important;
+}
+
+.panel-heading {
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    color: #cbd5e1 !important;
+    margin: 6px 0 8px 0 !important;
+}
+
+/* Chat Window */
+#chat-window {
+    background: transparent !important;
+    border: none !important;
+    min-width: 0 !important;
+}
+
+#chat-window .message-wrap {
+    padding: 6px 4px !important;
+}
+
+#chat-window .message.user {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.34), rgba(99, 102, 241, 0.22)) !important;
+    border: 1px solid rgba(129, 140, 248, 0.32) !important;
+    color: #f1f5f9 !important;
+    border-radius: 16px 16px 4px 16px !important;
+    padding: 10px 14px !important;
+    box-shadow: 0 4px 16px rgba(79, 70, 229, 0.12) !important;
+}
+
+#chat-window .message.bot {
+    background: rgba(30, 41, 59, 0.78) !important;
+    border: 1px solid rgba(52, 211, 153, 0.24) !important;
+    color: #e2e8f0 !important;
+    border-radius: 16px 16px 16px 4px !important;
+    padding: 10px 14px !important;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.08) !important;
+}
+
+/* Mood Shift Pill Banner */
+.shift-pill {
+    text-align: center !important;
+    background: rgba(30, 41, 59, 0.72) !important;
+    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    border-radius: 999px !important;
+    padding: 6px 16px !important;
+    font-size: 0.84rem !important;
+    margin: 8px auto 10px auto !important;
+    color: #cbd5e1 !important;
+}
+
+/* Unified Floating Input Dock */
+.input-dock {
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    border-radius: var(--radius-lg) !important;
+    padding: 8px 10px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4) !important;
+    transition: border-color 0.2s ease !important;
+}
+
+.input-dock:focus-within {
+    border-color: rgba(52, 211, 153, 0.55) !important;
+}
+
+.input-dock textarea {
+    background: transparent !important;
+    border: none !important;
+    color: var(--text-primary) !important;
+    box-shadow: none !important;
+    font-size: 0.95rem !important;
+}
+
+.input-dock textarea::placeholder {
+    color: #64748b !important;
+}
+
+/* Inline Voice Recorder inside Dock */
+#voice-input {
+    background: rgba(30, 41, 59, 0.55) !important;
+    border: 1px dashed rgba(129, 140, 248, 0.4) !important;
+    border-radius: var(--radius-md) !important;
+    padding: 2px 6px !important;
+}
+
+/* Primary Send Button */
+#send-btn {
+    background: linear-gradient(135deg, var(--accent-emerald), var(--accent-indigo)) !important;
+    color: #0b0f19 !important;
+    font-weight: 700 !important;
+    border: none !important;
+    border-radius: var(--radius-md) !important;
+    min-height: 46px !important;
+    cursor: pointer !important;
+    transition: transform 0.15s ease, opacity 0.2s ease !important;
+}
+
+#send-btn:hover {
+    opacity: 0.92 !important;
+    transform: translateY(-1px) !important;
+}
+
+#send-btn:active {
+    transform: translateY(0px) !important;
+}
+
+/* Bottom Audio Output Row */
+.audio-row {
+    margin-top: 8px !important;
+    align-items: center !important;
+}
+
+#audio-reply {
+    background: rgba(15, 23, 42, 0.6) !important;
+    border: 1px solid rgba(148, 163, 184, 0.14) !important;
+    border-radius: var(--radius-md) !important;
+}
+
+/* Session Summary Card */
+.summary-card {
+    background: rgba(15, 23, 42, 0.65) !important;
+    border: 1px solid rgba(99, 102, 241, 0.25) !important;
+    border-radius: var(--radius-md) !important;
+    padding: 10px 12px !important;
+    font-size: 0.86rem !important;
+    line-height: 1.5 !important;
+    color: #cbd5e1 !important;
+    margin-top: 8px !important;
+}
+
+/* Remove harsh inner borders on Matplotlib plot wrappers */
+.glass-panel .plot-container,
+.glass-panel .wrap {
+    border: none !important;
+    background: transparent !important;
+}
+
+/* Mobile Responsive Tweaks */
+@media (max-width: 768px) {
+    #emotion-app .gradio-container {
+        padding: 12px !important;
+    }
+    .top-header {
+        padding: 10px 12px !important;
+        gap: 8px !important;
+    }
+    .glass-panel {
+        padding: 12px !important;
+    }
+    .chat-panel {
+        min-height: 0 !important;
+    }
+    .live-status {
+        font-size: 0.68rem;
+    }
+    #send-btn {
+        min-height: 42px !important;
+    }
+}
+
+/* Keep Gradio's component defaults from reintroducing light surfaces. */
+#emotion-app {
+    color-scheme: dark;
+    --body-text-color: #f8fafc;
+    --body-text-color-subdued: #aab8ca;
+    --block-label-text-color: #dbe4f0;
+    --block-background-fill: #111827;
+    --block-label-background-fill: transparent;
+    --input-background-fill: #0f172a;
+    --input-border-color: rgba(148, 163, 184, 0.28);
+    --background-fill-primary: #0b0f19;
+    --background-fill-secondary: #111827;
+}
+
+#emotion-app,
+#emotion-app p,
+#emotion-app label,
+#emotion-app h1,
+#emotion-app h2,
+#emotion-app h3,
+#emotion-app h4,
+#emotion-app button {
+    color: #f1f5f9;
+}
+
+#emotion-app .panel-heading,
+#emotion-app .panel-heading *,
+#emotion-app .summary-card,
+#emotion-app .summary-card * {
+    color: #e2e8f0 !important;
+    background: transparent !important;
+}
+
+#emotion-app #persona-picker label {
+    background: rgba(30, 41, 59, 0.9) !important;
+    color: #cbd5e1 !important;
+}
+
+#emotion-app #persona-picker label:has(input:checked) {
+    background: #475569 !important;
+    color: #ffffff !important;
+}
+
+#emotion-app .input-dock input,
+#emotion-app .input-dock textarea,
+#emotion-app .input-dock select {
+    background: #111827 !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.32) !important;
+    opacity: 1 !important;
+}
+
+#emotion-app .input-dock input::placeholder,
+#emotion-app .input-dock textarea::placeholder {
+    color: #aab8ca !important;
+    opacity: 1 !important;
+}
+
+#emotion-app #voice-input,
+#emotion-app #voice-input > *,
+#emotion-app #voice-input .wrap,
+#emotion-app #voice-input .audio-container,
+#emotion-app #voice-input .mic-select,
+#emotion-app #voice-input .record-button,
+#emotion-app #voice-input .duration-button {
+    background-color: #172033 !important;
+    color: #f1f5f9 !important;
+    border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+#emotion-app #voice-input button,
+#emotion-app #voice-input [role="button"] {
+    color: #f8fafc !important;
+}
+
+#emotion-app .audio-row,
+#emotion-app .audio-row > *,
+#emotion-app .audio-row .wrap,
+#emotion-app .audio-row label {
+    background: transparent !important;
+    color: #e2e8f0 !important;
+}
+
+#emotion-app input[type="checkbox"] {
+    accent-color: #34d399 !important;
+}
+
+#emotion-app .dashboard-card,
+#emotion-app .dashboard-card > *,
+#emotion-app .dashboard-card .block,
+#emotion-app .dashboard-card .wrap,
+#emotion-app .dashboard-card .plot-container,
+#emotion-app .dashboard-card [data-testid="plot"] {
+    color: #e2e8f0 !important;
+    background-color: transparent !important;
+    border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+#emotion-app .dashboard-card .plot-container {
+    overflow: hidden !important;
+    border-radius: 10px !important;
+}
+
+#emotion-app .dashboard-card .plot-container img,
+#emotion-app .dashboard-card .plot-container canvas {
+    display: block !important;
+    background: #111827 !important;
+}
+
+#emotion-app .shift-pill,
+#emotion-app .shift-pill * {
+    color: #e2e8f0 !important;
+}
+
+/* Compact, aligned microphone control in the message composer. */
+#emotion-app #voice-input {
+    width: 100% !important;
+    min-width: 150px !important;
+    max-width: 220px !important;
+    align-self: center !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+#emotion-app #voice-input .audio-container,
+#emotion-app #voice-input .device-selection-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 46px !important;
+    padding: 4px !important;
+    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    border-radius: 14px !important;
+    background: rgba(30, 41, 59, 0.78) !important;
+}
+
+#emotion-app #voice-input .device-select-large {
+    width: 84px !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    padding: 0 5px !important;
+    overflow: hidden !important;
+    border-radius: 9px !important;
+    background: #0f172a !important;
+    color: #cbd5e1 !important;
+    font-size: 0.68rem !important;
+    text-overflow: ellipsis !important;
+}
+
+#emotion-app #voice-input .record-button,
+#emotion-app #voice-input .stop-button {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 42px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    border-radius: 10px !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap !important;
+}
+
+#emotion-app #voice-input .record-button:hover,
+#emotion-app #voice-input .stop-button:hover {
+    border-color: rgba(52, 211, 153, 0.55) !important;
+    background: #263449 !important;
+}
+
+#emotion-app #voice-input .recording-content {
+    gap: 8px !important;
+    min-width: 0 !important;
+    padding: 4px !important;
+    border-radius: 14px !important;
+    background: rgba(30, 41, 59, 0.9) !important;
+}
+
+#emotion-app #voice-input .action-buttons {
+    gap: 6px !important;
+}
+
+#emotion-app #voice-input .cancel-button,
+#emotion-app #voice-input button[aria-label="Clear audio"],
+#emotion-app #voice-input button[aria-label="Clear"],
+#emotion-app #voice-input button[title="Clear"],
+#emotion-app #voice-input .widget-clear {
+    display: none !important;
+}
+
+#emotion-app #voice-input:has(.recording-content) .cancel-button,
+#emotion-app #voice-input:has(.recording-content) button[aria-label="Clear audio"],
+#emotion-app #voice-input:has(.recording-content) button[aria-label="Clear"],
+#emotion-app #voice-input:has(.recording-content) button[title="Clear"],
+#emotion-app #voice-input:has(.recording-content) .widget-clear {
+    display: inline-flex !important;
+}
+
+#emotion-app #voice-input .upload-button,
+#emotion-app #voice-input button[data-testid="upload-button"] {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+
+@media (max-width: 768px) {
+    #emotion-app #voice-input {
+        min-width: 120px !important;
+        max-width: 180px !important;
+    }
+    #emotion-app #voice-input .device-select-large {
+        display: none !important;
+    }
+}
