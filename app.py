@@ -16,7 +16,6 @@ EMOTION_COLORS = {
 
 
 def build_mood_chart(history: list):
-    """Build a matplotlib line chart of emotion confidence scores over turns."""
     fig, ax = plt.subplots(figsize=(6, 3.2))
     if not history:
         ax.text(
@@ -32,18 +31,9 @@ def build_mood_chart(history: list):
         return fig
 
     turns = list(range(1, len(history) + 1))
-    emotions = list(EMOTION_COLORS.keys())
-
-    for emo in emotions:
+    for emo, color in EMOTION_COLORS.items():
         y_vals = [entry["scores"].get(emo, 0.0) for entry in history]
-        ax.plot(
-            turns,
-            y_vals,
-            marker="o",
-            label=emo.capitalize(),
-            color=EMOTION_COLORS[emo],
-            linewidth=2,
-        )
+        ax.plot(turns, y_vals, marker="o", label=emo.capitalize(), color=color, linewidth=2)
 
     ax.set_title("Emotion Timeline", fontsize=12)
     ax.set_xlabel("Turn")
@@ -57,11 +47,9 @@ def build_mood_chart(history: list):
 
 
 def detect_shift(history: list) -> str:
-    """Summarize whether the user's dominant emotion shifted from the previous turn."""
     if len(history) < 2:
         return "Mood shift: *Send another message to compare turns.*"
-    prev = history[-2]
-    curr = history[-1]
+    prev, curr = history[-2], history[-1]
     if prev["emotion"] == curr["emotion"]:
         return (
             f"Mood trend: Staying **{curr['emoji']} {curr['emotion'].upper()}** "
@@ -73,26 +61,17 @@ def detect_shift(history: list) -> str:
     )
 
 
-def handle_message(text: str, chat_history: list, mood_history: list, persona: str):
+def handle_message_fast(text: str, chat_history: list, mood_history: list, persona: str):
+    """Step 1 (fast ~1s): update chat, score bars, and shift banner immediately."""
     if not text or not text.strip():
-        return (
-            "",
-            chat_history,
-            mood_history,
-            {},
-            build_mood_chart(mood_history),
-            detect_shift(mood_history),
-            None,
-        )
+        return "", chat_history, mood_history, {}, detect_shift(mood_history), ""
 
-    scores = agent.analyze_multilingual(text)
+    scores, reply = agent.respond_single_call(text, chat_history=chat_history, persona=persona)
     top_emotion = max(scores, key=scores.get)
     confidence = scores[top_emotion]
     emoji = agent.emojis.get(top_emotion, "💬")
-    reply = agent.generate_reply(text, top_emotion, confidence, chat_history=chat_history, persona=persona)
 
     formatted_reply = f"{emoji} **[{top_emotion.upper()} | {confidence:.0%}]** {reply}"
-
     chat_history = chat_history + [
         {"role": "user", "content": text},
         {"role": "assistant", "content": formatted_reply},
@@ -106,58 +85,25 @@ def handle_message(text: str, chat_history: list, mood_history: list, persona: s
             "scores": scores,
         }
     ]
+    return "", chat_history, mood_history, scores, detect_shift(mood_history), reply
 
-    audio_reply = agent.speak(reply)
-    chart = build_mood_chart(mood_history)
-    shift_text = detect_shift(mood_history)
-    return "", chat_history, mood_history, scores, chart, shift_text, audio_reply
 
-def handle_voice(audio_path: str, chat_history: list, mood_history: list, persona: str):
+def handle_voice_fast(audio_path: str, chat_history: list, mood_history: list, persona: str):
+    """Step 1 (fast ~1-2s): single native Gemini audio call for transcript + emotion + reply."""
     if not audio_path:
-        return (
-            "",
-            chat_history,
-            mood_history,
-            {},
-            build_mood_chart(mood_history),
-            detect_shift(mood_history),
-            None,
-        )
+        return "", chat_history, mood_history, {}, detect_shift(mood_history), ""
 
-    transcript = agent.transcribe_audio(audio_path)
+    transcript, scores, reply = agent.analyze_voice_single_call(
+        audio_path, chat_history=chat_history, persona=persona
+    )
     if not transcript:
-        return (
-            "",
-            chat_history,
-            mood_history,
-            {},
-            build_mood_chart(mood_history),
-            "Audio transcription failed. Check that the recording contains clear speech and that ffmpeg is installed.",
-            None,
-        )
+        return "", chat_history, mood_history, scores, "Mood shift: *Could not hear any speech.*", ""
 
-    text_scores = agent.analyze_multilingual(transcript)
-    try:
-        voice_scores = agent.analyze_voice_tone(audio_path)
-    except Exception as exc:
-        print(f"[Voice-tone analysis fallback] {exc}")
-        voice_scores = {}
-    blended_scores = agent.blend_emotions(text_scores, voice_scores, voice_weight=0.45)
-
-    top_emotion = max(blended_scores, key=blended_scores.get)
-    confidence = blended_scores[top_emotion]
+    top_emotion = max(scores, key=scores.get)
+    confidence = scores[top_emotion]
     emoji = agent.emojis.get(top_emotion, "💬")
 
-    top_text = max(text_scores, key=text_scores.get)
-    top_voice = max(voice_scores, key=voice_scores.get) if voice_scores else "n/a"
-
-    reply = agent.generate_reply(transcript, top_emotion, confidence, chat_history=chat_history, persona=persona)
-    formatted_reply = (
-        f"{emoji} **[{top_emotion.upper()} | {confidence:.0%}]** {reply}\n\n"
-        f"*(Text: {top_text} • Voice tone: {top_voice}"
-        f"{' — tone analysis unavailable; using transcript only' if not voice_scores else ''})*"
-    )
-
+    formatted_reply = f"{emoji} **[{top_emotion.upper()} | {confidence:.0%}]** {reply}"
     chat_history = chat_history + [
         {"role": "user", "content": f"🎤 {transcript}"},
         {"role": "assistant", "content": formatted_reply},
@@ -168,43 +114,50 @@ def handle_voice(audio_path: str, chat_history: list, mood_history: list, person
             "emotion": top_emotion,
             "emoji": emoji,
             "confidence": confidence,
-            "scores": blended_scores,
+            "scores": scores,
         }
     ]
-    audio_reply = agent.speak(reply)
+    return "", chat_history, mood_history, scores, detect_shift(mood_history), reply
+
+
+def generate_audio_and_chart(last_reply_text: str, mood_history: list):
+    """Step 2 (non-blocking): generate TTS audio and redraw chart after reply is already visible."""
+    audio_reply = agent.speak(last_reply_text) if last_reply_text else None
     chart = build_mood_chart(mood_history)
-    shift_text = detect_shift(mood_history)
-    return "", chat_history, mood_history, blended_scores, chart, shift_text, audio_reply
+    return audio_reply, chart
 
 
 def clear_session():
-    return "", [], [], {}, build_mood_chart([]), "Mood shift: *Session cleared.*", None
+    return "", [], [], {}, build_mood_chart([]), "Mood shift: *Session cleared.*", None, ""
 
 
 with gr.Blocks(title="Emotion Understanding AI Agent") as demo:
     gr.Markdown(
         "# Emotion Understanding AI Agent\n"
-        "Chat below to detect emotions, see live confidence bars, and track mood shifts over time."
+        "Fast multimodal emotion detection (~1–2s) with **single-call Gemini analysis**, "
+        "**Hindi/Hinglish support**, **persona switching**, **mood timeline**, and **non-blocking voice replies**."
     )
     mood_state = gr.State([])
+    last_reply_state = gr.State("")
 
     with gr.Row():
         with gr.Column(scale=2):
             chatbot = gr.Chatbot(label="Conversation", height=360)
             text_input = gr.Textbox(
                 label="Your Message",
-                placeholder="Type a message and press Enter...",
+                placeholder="Type in English, Hindi, or Hinglish and press Enter...",
                 lines=2,
             )
-            audio_input = gr.Audio(
-                sources=["microphone", "upload"],
-                type="filepath",
-                label="Or Speak / Upload Audio",
-            )
-            voice_btn = gr.Button("Transcribe & Analyze Voice")
             with gr.Row():
                 submit_btn = gr.Button("Send & Analyze", variant="primary")
                 clear_btn = gr.Button("Clear Session")
+            audio_input = gr.Audio(
+                sources=["microphone", "upload"],
+                type="filepath",
+                format="wav",
+                label="Or Speak / Upload Audio",
+            )
+            voice_btn = gr.Button("Transcribe & Analyze Voice")
             shift_banner = gr.Markdown("Mood shift: *Send a message to begin.*")
             audio_output = gr.Audio(
                 label="Agent Voice Reply",
@@ -224,29 +177,45 @@ with gr.Blocks(title="Emotion Understanding AI Agent") as demo:
             summary_box = gr.Markdown(label="Session Recap")
 
     submit_btn.click(
-        fn=handle_message,
+        fn=handle_message_fast,
         inputs=[text_input, chatbot, mood_state, persona_dropdown],
-        outputs=[text_input, chatbot, mood_state, score_bars, mood_plot, shift_banner, audio_output],
+        outputs=[text_input, chatbot, mood_state, score_bars, shift_banner, last_reply_state],
+    ).then(
+        fn=generate_audio_and_chart,
+        inputs=[last_reply_state, mood_state],
+        outputs=[audio_output, mood_plot],
     )
+
     text_input.submit(
-        fn=handle_message,
+        fn=handle_message_fast,
         inputs=[text_input, chatbot, mood_state, persona_dropdown],
-        outputs=[text_input, chatbot, mood_state, score_bars, mood_plot, shift_banner, audio_output],
+        outputs=[text_input, chatbot, mood_state, score_bars, shift_banner, last_reply_state],
+    ).then(
+        fn=generate_audio_and_chart,
+        inputs=[last_reply_state, mood_state],
+        outputs=[audio_output, mood_plot],
     )
+
     voice_btn.click(
-        fn=handle_voice,
+        fn=handle_voice_fast,
         inputs=[audio_input, chatbot, mood_state, persona_dropdown],
-        outputs=[text_input, chatbot, mood_state, score_bars, mood_plot, shift_banner, audio_output],
+        outputs=[text_input, chatbot, mood_state, score_bars, shift_banner, last_reply_state],
+    ).then(
+        fn=generate_audio_and_chart,
+        inputs=[last_reply_state, mood_state],
+        outputs=[audio_output, mood_plot],
     )
+
+    clear_btn.click(
+        fn=clear_session,
+        inputs=[],
+        outputs=[text_input, chatbot, mood_state, score_bars, mood_plot, shift_banner, audio_output, last_reply_state],
+    )
+
     summary_btn.click(
         fn=agent.summarize_session,
         inputs=[mood_state],
         outputs=[summary_box],
-    )
-    clear_btn.click(
-        fn=clear_session,
-        inputs=[],
-        outputs=[text_input, chatbot, mood_state, score_bars, mood_plot, shift_banner, audio_output],
     )
 
 if __name__ == "__main__":
