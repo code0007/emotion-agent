@@ -1,7 +1,14 @@
 {
-  "name": "Emotion Agent (Python)",
+  "name": "Emotion Agent (Python + Gradio)",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
-  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg && pip install --no-cache-dir -r requirements.txt",
+  "forwardPorts": [7860],
+  "portsAttributes": {
+    "7860": {
+      "label": "Gradio Emotion Agent",
+      "onAutoForward": "openBrowser"
+    }
+  },
   "customizations": {
     "vscode": {
       "extensions": [
