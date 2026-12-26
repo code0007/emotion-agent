@@ -1,17 +1,20 @@
 # Emotion Understanding AI Agent
 
-A Python and Gradio app for exploring emotions in text and speech. It detects seven emotions—joy, sadness, anger, fear, surprise, disgust, and neutral—and provides conversational replies, confidence scores, and a per-session mood timeline.
+Emotion Understanding AI Agent is an interactive Python and Gradio demo that estimates emotional tone from written messages and speech. It combines emotion classification with supportive replies, voice transcription, and a visual timeline so users can explore how a conversation's detected mood changes over time.
 
-## Features
+The app recognizes seven categories: **joy, sadness, anger, fear, surprise, disgust, and neutral**. These are model estimates for reflection and conversation—not clinical assessments or diagnoses.
 
-- Chat UI with live emotion scores and a mood timeline.
-- Four reply styles: Empathetic Listener, Motivational Coach, Calm Problem-Solver, and Witty Friend.
-- Session recap and a mood-shift summary.
-- Voice recording or audio upload, with multilingual transcription and optional voice-tone analysis.
-- Spoken replies using text-to-speech.
-- Optional Gemini integration for multilingual emotion analysis, contextual replies, and session recaps.
+## Features and capabilities
 
-Without a Gemini API key, the app uses its local English emotion classifier and built-in replies. Voice transcription uses Whisper; voice-tone analysis is an additional model and falls back to transcript-based emotion scores if unavailable.
+- **Text chat:** Submit a message to see scores for all seven emotions, the top detected emotion, and a conversational reply.
+- **Conversation styles:** Choose Empathetic Listener, Motivational Coach, Calm Problem-Solver, or Witty Friend. With Gemini enabled, replies can use recent chat context and match the user's language.
+- **Mood tracking:** View emotion confidence scores over turns, see whether the dominant emotion stayed the same or shifted, and generate a recap of the current session. Session history is temporary and can be cleared from the UI.
+- **Voice input:** Record through the microphone or upload an audio file. Whisper transcribes speech; when voice-tone analysis is available, the app combines the transcript scores (55%) with the tone estimate (45%). If tone analysis is unavailable, transcript-based scores are used instead.
+- **Spoken replies:** Generate an audio version of the reply with gTTS. Hindi text written in Devanagari is sent to Hindi synthesis; other text uses English synthesis.
+- **Optional Gemini features:** With an API key, Gemini provides multilingual emotion estimates, context-aware replies, and session recaps. The app defaults to `gemini-3.5-flash-lite`.
+- **No-key fallback:** Without Gemini, an English emotion classifier and built-in replies remain available. Whisper transcription and voice-tone analysis use separately downloaded models; these may require their own first-run downloads.
+
+Emotion scores and voice-tone estimates are approximate. Voice-tone classification may be less reliable across languages, accents, recording conditions, and speaking styles.
 
 ## Run in GitHub Codespaces
 
