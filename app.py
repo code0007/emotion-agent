@@ -9,24 +9,11 @@ from services.tts_service import synthesize_speech
 service = EmotionService()
 
 CSS_PATH = Path(__file__).parent / "assets" / "styles.css"
-CUSTOM_CSS = CSS_PATH.read_text(encoding="utf-8")
-DARK_THEME = gr.themes.Base().set(
-    body_background_fill="#0b0f19",
-    body_text_color="#f8fafc",
-    body_text_color_subdued="#aab8ca",
-    background_fill_primary="#111827",
-    background_fill_secondary="#0f172a",
-    block_background_fill="#111827",
-    block_label_background_fill="#172033",
-    block_label_text_color="#e2e8f0",
-    block_border_color="#334155",
-    input_background_fill="#0f172a",
-    input_border_color="#475569",
-    button_primary_background_fill="#34d399",
-    button_primary_text_color="#0b0f19",
-    button_secondary_background_fill="#1e293b",
-    button_secondary_text_color="#f8fafc",
-)
+CUSTOM_CSS = CSS_PATH.read_text(encoding="utf-8") if CSS_PATH.exists() else ""
+
+VIEWPORT_HEAD = """
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+"""
 
 
 def handle_unified_input(text: str, audio_path: str, chat_history: list, mood_history: list, persona: str):
@@ -78,42 +65,42 @@ def clear_session():
     )
 
 
-with gr.Blocks(title="EMO AI — Emotion Understanding Agent", elem_id="emotion-app") as demo:
+with gr.Blocks(
+    title="EMO AI — Emotion Understanding Agent",
+    css=CUSTOM_CSS,
+    head=VIEWPORT_HEAD,
+    theme=gr.themes.Base(),
+) as demo:
     mood_state = gr.State([])
     last_reply_state = gr.State("")
 
-    # Compact Top Header Bar
+    # Compact Responsive Header Bar
     with gr.Row(elem_classes="top-header"):
-        with gr.Column(scale=3):
+        with gr.Column(scale=3, min_width=200):
             gr.Markdown(
                 "<div class='brand-title'>✨ EMO AI</div>"
                 "<div class='brand-sub'>Emotion Understanding Agent • Hindi / Hinglish / English</div>"
             )
-        with gr.Column(scale=4):
-            persona_dropdown = gr.Radio(
+        with gr.Column(scale=3, min_width=200):
+            persona_dropdown = gr.Dropdown(
                 choices=list(PERSONAS.keys()),
                 value="Empathetic Listener",
                 show_label=False,
                 container=False,
-                elem_id="persona-picker",
             )
-        with gr.Column(scale=3):
-            with gr.Row():
+        with gr.Column(scale=2, min_width=180):
+            with gr.Row(elem_classes="header-actions"):
                 summary_btn = gr.Button("✨ Summary", size="sm")
                 clear_btn = gr.Button("Clear", size="sm")
-                gr.Markdown(
-                    "<span class='live-status'><span class='live-dot'></span>Live: Connected</span>",
-                    elem_classes="status-wrap",
-                )
 
-    # Main Workspace
-    with gr.Row():
+    # Main Responsive Workspace
+    with gr.Row(elem_classes="main-workspace"):
         # Left Column: Chat + Unified Input Dock
-        with gr.Column(scale=7, elem_classes=["glass-panel", "chat-panel"]):
+        with gr.Column(scale=7, min_width=280, elem_classes=["glass-panel", "chat-column"]):
             chatbot = gr.Chatbot(
                 elem_id="chat-window",
                 show_label=False,
-                height=410,
+                type="messages",
             )
             shift_banner = gr.Markdown(
                 "Mood Trend: *Send a message or voice note to begin.*",
@@ -125,7 +112,8 @@ with gr.Blocks(title="EMO AI — Emotion Understanding Agent", elem_id="emotion-
                     placeholder="Speak or type how you feel in English, Hindi, or Hinglish...",
                     show_label=False,
                     lines=1,
-                    scale=7,
+                    scale=6,
+                    min_width=180,
                     container=False,
                 )
                 audio_input = gr.Audio(
@@ -134,33 +122,37 @@ with gr.Blocks(title="EMO AI — Emotion Understanding Agent", elem_id="emotion-
                     format="wav",
                     show_label=False,
                     elem_id="voice-input",
-                    scale=2,
+                    scale=3,
+                    min_width=180,
                 )
-                send_btn = gr.Button("Send ➤", elem_id="send-btn", scale=1)
+                send_btn = gr.Button("Send ➤", elem_id="send-btn", scale=1, min_width=96)
 
             with gr.Row(elem_classes="audio-row"):
-                auto_voice = gr.Checkbox(value=True, label="Auto-Voice Reply", scale=1)
+                auto_voice = gr.Checkbox(value=True, label="Auto-Voice Reply", scale=1, min_width=140)
                 audio_output = gr.Audio(
                     elem_id="audio-reply",
                     show_label=False,
                     type="filepath",
                     autoplay=True,
                     scale=3,
+                    min_width=200,
                 )
 
         # Right Column: Emotion Ring + Mood Timeline + Summary
-        with gr.Column(scale=3, elem_classes=["glass-panel", "analytics-panel"]):
-            with gr.Group(elem_classes="dashboard-card"):
-                gr.Markdown("Current Emotion", elem_classes="panel-heading")
-                ring_plot = gr.Plot(value=build_emotion_ring({}), show_label=False)
+        with gr.Column(scale=3, min_width=260, elem_classes=["glass-panel", "analytics-column"]):
+            with gr.Group(elem_classes="charts-grid"):
+                with gr.Column(elem_classes="chart-box"):
+                    gr.Markdown("Current Emotion", elem_classes="panel-heading")
+                    ring_plot = gr.Plot(value=build_emotion_ring({}), show_label=False)
 
-            with gr.Group(elem_classes="dashboard-card"):
-                gr.Markdown("Mood Timeline", elem_classes="panel-heading")
-                mood_plot = gr.Plot(value=build_mood_chart([]), show_label=False)
-                summary_box = gr.Markdown(
-                    "*Click **✨ Summary** above for your emotional recap.*",
-                    elem_classes="summary-card",
-                )
+                with gr.Column(elem_classes="chart-box"):
+                    gr.Markdown("Mood Timeline", elem_classes="panel-heading")
+                    mood_plot = gr.Plot(value=build_mood_chart([]), show_label=False)
+
+            summary_box = gr.Markdown(
+                "*Click **✨ Summary** above for your emotional recap.*",
+                elem_classes="summary-card",
+            )
 
     for trigger in (send_btn.click, text_input.submit):
         trigger(
@@ -189,9 +181,4 @@ with gr.Blocks(title="EMO AI — Emotion Understanding Agent", elem_id="emotion-
     )
 
 if __name__ == "__main__":
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=SERVER_PORT,
-        css=CUSTOM_CSS,
-        theme=DARK_THEME,
-    )
+    demo.launch(server_name="0.0.0.0", server_port=SERVER_PORT)
