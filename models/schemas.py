@@ -33,6 +33,7 @@ class EmotionResult:
     scores: dict[str, float] = field(default_factory=lambda: {e: 0.0 for e in EMOTION_EMOJIS})
     reply: str = ""
     transcript: str = ""
+    lang: str = "en"  # "hi" for Hindi/Hinglish, "en" for English
 
     @property
     def top_emotion(self) -> str:

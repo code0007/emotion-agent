@@ -1,15 +1,26 @@
+import asyncio
 import tempfile
-from gtts import gTTS
+import edge_tts
+
+VOICES = {
+    "hi": "hi-IN-SwaraNeural",   # Natural Hindi + Hinglish female voice (or "hi-IN-MadhurNeural")
+    "en": "en-IN-NeerjaNeural",  # Natural Indian English female voice (or "en-IN-PrabhatNeural")
+}
 
 
-def synthesize_speech(text: str) -> str | None:
+async def _generate_edge_tts(text: str, voice: str, out_path: str):
+    communicate = edge_tts.Communicate(text, voice)
+    await communicate.save(out_path)
+
+
+def synthesize_speech(text: str, lang: str = "en") -> str | None:
     if not text or not text.strip():
         return None
     try:
-        lang = "hi" if any("\u0900" <= ch <= "\u097F" for ch in text) else "en"
+        voice = VOICES.get(lang, VOICES["en"])
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
         tmp.close()
-        gTTS(text=text, lang=lang).save(tmp.name)
+        asyncio.run(_generate_edge_tts(text, voice, tmp.name))
         return tmp.name
     except Exception as exc:
         print(f"[TTS fallback] {exc}")

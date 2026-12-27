@@ -13,6 +13,11 @@ class EmotionService:
         lines = [f"{m['role'].capitalize()}: {m['content']}" for m in recent]
         return "Recent conversation:\n" + "\n".join(lines) + "\n\n"
 
+    def _resolve_lang(self, raw_lang: str | None, reply_text: str) -> str:
+        if raw_lang in ("hi", "en"):
+            return raw_lang
+        return "hi" if any("\u0900" <= ch <= "\u097F" for ch in reply_text) else "en"
+
     def analyze_text(self, text: str, chat_history: list | None, persona: str) -> EmotionResult:
         if not self.llm.is_configured:
             return EmotionResult(reply="⚠️ EMOTION_AGENT_AI is missing. Please add it to your environment/secrets.")
@@ -22,15 +27,18 @@ class EmotionService:
             f"You are a natural, emotionally intelligent conversational partner. {persona_guide}\n"
             f"{self._history_block(chat_history)}"
             f"User message: \"{text}\"\n\n"
-            "Return ONLY a valid JSON object with two keys:\n"
+            "Return ONLY a valid JSON object with three keys:\n"
             "1. \"scores\": float scores (0.0-1.0, summing to ~1.0) for joy, sadness, anger, fear, surprise, disgust, neutral.\n"
             "2. \"reply\": a fresh, natural 1-2 sentence reply in the user's exact language/script "
-            "(English, Hindi, or Hinglish). NEVER repeat an earlier reply."
+            "(English, Hindi, or Hinglish). NEVER repeat an earlier reply.\n"
+            "3. \"lang\": \"hi\" if the reply is in Hindi or Hinglish, otherwise \"en\"."
         )
         try:
             data = self.llm.generate_json(prompt)
+            reply = data.get("reply", "").strip()
             scores = {e: float(data["scores"].get(e, 0.0)) for e in EMOTION_EMOJIS}
-            return EmotionResult(scores=scores, reply=data.get("reply", "").strip(), transcript=text)
+            lang = self._resolve_lang(data.get("lang"), reply)
+            return EmotionResult(scores=scores, reply=reply, transcript=text, lang=lang)
         except Exception as exc:
             return EmotionResult(reply=f"Sorry, I couldn't process that just now ({exc}).")
 
@@ -43,22 +51,26 @@ class EmotionService:
             f"You are a natural, emotionally intelligent conversational partner. {persona_guide}\n"
             f"{self._history_block(chat_history)}"
             "Listen carefully to BOTH the words spoken and vocal tone (pitch, pace, sarcasm, warmth).\n"
-            "Return ONLY a valid JSON object with three keys:\n"
+            "Return ONLY a valid JSON object with four keys:\n"
             "1. \"transcript\": exact transcript.\n"
             "2. \"scores\": float scores (0.0-1.0, summing to ~1.0) for joy, sadness, anger, fear, surprise, disgust, neutral.\n"
             "3. \"reply\": a fresh, natural 1-2 sentence reply in the exact same language/script "
-            "(English, Hindi, or Hinglish). NEVER repeat earlier replies."
+            "(English, Hindi, or Hinglish). NEVER repeat earlier replies.\n"
+            "4. \"lang\": \"hi\" if the reply is in Hindi or Hinglish, otherwise \"en\"."
         )
         try:
             with open(audio_path, "rb") as f:
                 audio_bytes = f.read()
             mime_type = "audio/wav" if audio_path.lower().endswith(".wav") else "audio/mp3"
             data = self.llm.generate_audio_json(audio_bytes, mime_type, prompt)
+            reply = data.get("reply", "").strip()
             scores = {e: float(data["scores"].get(e, 0.0)) for e in EMOTION_EMOJIS}
+            lang = self._resolve_lang(data.get("lang"), reply)
             return EmotionResult(
                 scores=scores,
-                reply=data.get("reply", "").strip(),
+                reply=reply,
                 transcript=data.get("transcript", "").strip(),
+                lang=lang,
             )
         except Exception as exc:
             return EmotionResult(reply=f"Could not analyze voice just now ({exc}).")
